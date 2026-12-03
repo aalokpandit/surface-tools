@@ -58,9 +58,12 @@ while true; do
             video/x-raw,width=1280,height=720 ! queue ! videoconvert ! \
             video/x-raw,format=YUY2 ! identity drop-allocation=1 ! queue ! v4l2sink device=/dev/video42 &
     else
-        gst-launch-1.0 -q libcamerasrc camera-name='\\_SB_.PCI0.I2C3.CAMR' ! \
-            video/x-raw,width=1280,height=720 ! queue ! videoconvert ! \
-            video/x-raw,format=YUY2 ! identity drop-allocation=1 ! queue ! v4l2sink device=/dev/video42 &
+        # Request 1920x1080 with still-capture role so libcamera selects ov8865's
+        # full 3264x2448 CIO2 mode (the 1632x1224 binned mode triggers a CIO2 payload
+        # mismatch and stalls with a green screen), then downscale to 1280x720 YUY2.
+        gst-launch-1.0 -q libcamerasrc camera-name='\\_SB_.PCI0.I2C3.CAMR' src::stream-role=still-capture ! \
+            video/x-raw,width=1920,height=1080 ! queue ! videoscale ! videoconvert ! \
+            video/x-raw,width=1280,height=720,format=YUY2 ! identity drop-allocation=1 ! queue ! v4l2sink device=/dev/video42 &
     fi
 
     GST_PID=$!

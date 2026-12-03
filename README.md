@@ -4,7 +4,7 @@ Bash diagnostic, kernel-management, and hardware restoration utilities for runni
 
 > **OS Warning:** These scripts target **Ubuntu Linux on Surface Pro 4** and must **not** be executed on Windows. `.gitattributes` enforces LF (`\n`) line endings for `*.sh` files when edited on Windows.
 
-## Utilities on `main`
+## Utilities
 
 ### 1. `restore_surface_media.sh`
 Modular hardware diagnostic and recovery script for Touch/Stylus, Audio, and Cameras.
@@ -47,12 +47,14 @@ Interactive GStreamer + `libcamera` bridge exposing the Surface Pro 4 Front (`CA
 ```
 
 - **Dependencies:** `gstreamer1.0-tools`, `gstreamer1.0-libcamera`, `gstreamer1.0-plugins-base`, `gstreamer1.0-plugins-good`, `v4l-utils`.
-- **Controls:** Starts on `FRONT`, `[s]` switches between `FRONT` (`\_SB_.PCI0.I2C2.CAMF`) and `REAR` (`\_SB_.PCI0.I2C3.CAMR`), `[q]` (or `Ctrl+C`) cleanly terminates the active GStreamer pipeline via `trap`.
+- **Controls:** Starts on `FRONT`, `[s]` switches between `FRONT` (`\_SB_.PCI0.I2C2.CAMF`, `1280×720`) and `REAR` (`\_SB_.PCI0.I2C3.CAMR`, captured at `1920×1080` via `still-capture` role to avoid `ov8865`'s broken `1632×1224` CIO2 binned mode and downscaled to `1280×720`), `[q]` (or `Ctrl+C`) cleanly terminates the active GStreamer pipeline via `trap`.
 
 ## Hardware, Security & Maintenance Caveats
 
 - **Destructive / High-Impact Operations:**
   - `configure_surface_kernel.sh` purges existing `6.19*`/`7.0.0-*` kernels *before* fetching `6.18.7-surface-1` via `apt-get`, clones/compiles unpinned upstream `v4l2loopback` `HEAD` from GitHub as `root`, and places an indefinite `apt-mark hold` on `6.18.7-surface-1` (blocking kernel security updates until manually unheld).
   - `restore_surface_media.sh -c` overwrites `/usr/share/libcamera/ipa/ipu3/uncalibrated.yaml` (which may be reset by future `libcamera` APT upgrades).
+- **Known Hardware Quirks (`6.18.7-surface-1`):**
+  - The rear `ov8865` sensor's `1632×1224` binned CIO2 mode hits a payload-length mismatch (`payload length is 2585088, received 2588672`) and stalls on a green frame when apps request `1280×720` directly via `libcamera`. `bridge_camera.sh` works around this by capturing the rear camera at `1920×1080` (`still-capture` role → full `3264×2448` sensor mode) and downscaling to `1280×720` on `/dev/video42`.
 - **Branches:**
   - `origin/fix/camera-pipeline-restoration` contains additional libcamera `/usr/local` conflict checks that have not yet been merged into `main`.
